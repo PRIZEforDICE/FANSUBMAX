@@ -37,12 +37,13 @@ export const CategoryRow: React.FC<CategoryRowProps> = ({
   };
 
   return (
-    <section id={id} className="relative group/row py-4 sm:py-5">
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-8 mb-3 flex items-baseline justify-between gap-4">
-        <h2 className="text-lg sm:text-xl font-semibold text-white tracking-tight">
-          {title}
+    <section id={id} className="relative group/row py-3.5 sm:py-5">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-8 mb-2.5 sm:mb-3 flex items-baseline justify-between gap-4">
+        <h2 className="text-base sm:text-xl font-semibold text-[#FAF5EB] tracking-tight flex items-center gap-2">
+          <span className="inline-block w-1 h-4 bg-gradient-to-b from-[#E5C158] to-[#C81E3A] rounded-xs" aria-hidden="true" />
+          <span>{title}</span>
         </h2>
-        <span className="text-xs font-mono-tabular text-[#B3B3B3]">
+        <span className="text-xs font-mono-tabular text-[#B9C4BD]">
           {videos.length}
         </span>
       </div>
@@ -53,7 +54,7 @@ export const CategoryRow: React.FC<CategoryRowProps> = ({
           type="button"
           onClick={() => scrollRow('left')}
           aria-label={`Scroll ${title} left`}
-          className="hidden md:flex items-center justify-center absolute left-2 top-0 bottom-8 z-30 w-10 bg-[#080808]/75 hover:bg-[#080808]/95 text-white opacity-0 group-hover/row:opacity-100 focus:opacity-100 transition-opacity duration-150 rounded"
+          className="hidden md:flex items-center justify-center absolute left-2 top-0 bottom-8 z-30 w-10 bg-[#070E0B]/80 hover:bg-[#070E0B]/95 text-[#FAF5EB] hover:text-[#F2D98D] opacity-0 group-hover/row:opacity-100 focus:opacity-100 transition-opacity duration-150 rounded"
         >
           <ChevronLeft className="w-6 h-6" />
         </button>
@@ -81,7 +82,7 @@ export const CategoryRow: React.FC<CategoryRowProps> = ({
           type="button"
           onClick={() => scrollRow('right')}
           aria-label={`Scroll ${title} right`}
-          className="hidden md:flex items-center justify-center absolute right-2 top-0 bottom-8 z-30 w-10 bg-[#080808]/75 hover:bg-[#080808]/95 text-white opacity-0 group-hover/row:opacity-100 focus:opacity-100 transition-opacity duration-150 rounded"
+          className="hidden md:flex items-center justify-center absolute right-2 top-0 bottom-8 z-30 w-10 bg-[#070E0B]/80 hover:bg-[#070E0B]/95 text-[#FAF5EB] hover:text-[#F2D98D] opacity-0 group-hover/row:opacity-100 focus:opacity-100 transition-opacity duration-150 rounded"
         >
           <ChevronRight className="w-6 h-6" />
         </button>

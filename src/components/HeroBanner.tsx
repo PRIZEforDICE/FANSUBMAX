@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { Info, Play } from 'lucide-react';
+import { Info, Play, Snowflake } from 'lucide-react';
 import { getCopy } from '../i18n/translations';
 import { contentService } from '../services/contentService';
-import { UiLanguage, VideoItem, WatchProgressRecord } from '../types/fansub';
-import { formatTimecode } from '../utils/subtitleUtils';
+import { CategoryItem, UiLanguage, VideoItem, WatchProgressRecord } from '../types/fansub';
+import { formatPlayerTime } from '../utils/playerUtils';
 
 interface HeroBannerProps {
   heroVideos: VideoItem[];
+  categories?: CategoryItem[];
   uiLang: UiLanguage;
   watchProgressMap: Record<string, WatchProgressRecord>;
   onPlay: (video: VideoItem) => void;
@@ -15,6 +16,7 @@ interface HeroBannerProps {
 
 export const HeroBanner: React.FC<HeroBannerProps> = ({
   heroVideos,
+  categories = [],
   uiLang,
   watchProgressMap,
   onPlay,
@@ -48,9 +50,15 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
   const bannerSrc = video.heroBannerUrl || video.thumbnailUrl;
   const subLabels = video.subtitles.map((s) => s.label).join(' / ') || 'SUB';
   const savedProgress = watchProgressMap[video.id];
+  const matchedCat = categories.find((c) => c.slug === video.category);
+  const categoryLabel = matchedCat
+    ? uiLang === 'th'
+      ? matchedCat.nameTh || matchedCat.name
+      : matchedCat.name
+    : video.category;
 
   return (
-    <section className="relative w-full min-h-[64vh] sm:min-h-[76vh] lg:min-h-[86vh] flex items-end overflow-hidden bg-[#080808]">
+    <section className="relative w-full min-h-[62svh] sm:min-h-[76vh] lg:min-h-[86vh] flex items-end overflow-hidden bg-[#070E0B]">
       {/* Cinematic Backdrop Cover */}
       <div className="absolute inset-0">
         {!imgError ? (
@@ -64,64 +72,64 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
             className="w-full h-full object-cover object-center transition-opacity duration-500"
           />
         ) : (
-          <div className="w-full h-full bg-gradient-to-br from-[#1C1C1C] via-[#141414] to-[#080808]" />
+          <div className="w-full h-full bg-gradient-to-br from-[#1C3129] via-[#0F1B17] to-[#070E0B]" />
         )}
 
-        {/* Left & Bottom Cinematic Scrims */}
+        {/* Midnight Pine & Warm Holiday Directional Scrims */}
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-r from-[#141414] via-[#141414]/65 to-transparent"
+          className="absolute inset-0 bg-gradient-to-r from-[#0A1310] via-[#0A1310]/68 to-transparent"
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-[#141414] via-[#141414]/45 to-[#080808]/40"
+          className="absolute inset-0 bg-gradient-to-t from-[#0A1310] via-[#0A1310]/45 to-[#070E0B]/48"
         />
       </div>
 
       {/* Hero Content */}
-      <div className="relative z-10 w-full max-w-[1440px] mx-auto px-4 sm:px-8 pb-12 sm:pb-24 pt-24 sm:pt-28">
+      <div className="relative z-10 w-full max-w-[1440px] mx-auto px-4 sm:px-8 pb-10 sm:pb-24 pt-20 sm:pt-28">
         <div className="max-w-2xl space-y-3 sm:space-y-5">
           {video.isFansubOriginal && (
-            <div className="flex items-center gap-2 text-[11px] sm:text-xs tracking-[0.18em] font-semibold text-white/90">
-              <span className="inline-block w-1.5 h-3.5 bg-[#8B5CF6]" aria-hidden="true" />
+            <div className="flex items-center gap-2 text-[11px] sm:text-xs tracking-[0.18em] font-semibold text-[#F2D98D]">
+              <Snowflake className="w-3.5 h-3.5 text-[#E5C158] shrink-0" aria-hidden="true" />
               <span>{copy.fansubOriginal}</span>
             </div>
           )}
 
           <h1
-            className="text-2xl sm:text-5xl lg:text-[3.5rem] font-bold text-white leading-[1.1] tracking-tight"
+            className="text-2xl sm:text-5xl lg:text-[3.5rem] font-bold text-[#FAF5EB] leading-[1.1] tracking-tight"
             style={{ textWrap: 'balance' }}
           >
             {title}
           </h1>
 
           {/* Unboxed Metadata Row */}
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:text-sm text-[#B3B3B3] font-medium">
-            <span className="font-mono-tabular text-white">{video.releaseYear}</span>
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs sm:text-sm text-[#B9C4BD] font-medium">
+            <span className="font-mono-tabular text-[#FAF5EB]">{video.releaseYear}</span>
             <span aria-hidden="true">·</span>
             <span className="font-mono-tabular">{video.durationLabel}</span>
             <span aria-hidden="true">·</span>
-            <span className="text-white/90">{subLabels}</span>
+            <span className="text-[#FAF5EB]/90">{subLabels}</span>
             <span aria-hidden="true">·</span>
-            <span>{video.category}</span>
+            <span>{categoryLabel}</span>
           </div>
 
-          <p className="text-sm sm:text-base text-[#B3B3B3] leading-relaxed line-clamp-3 max-w-xl">
+          <p className="text-sm sm:text-base text-[#B9C4BD] leading-relaxed line-clamp-3 max-w-xl">
             {description}
           </p>
 
-          {/* Actions */}
-          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 pt-1 sm:pt-2">
+          {/* Actions — full balanced row on phones */}
+          <div className="flex items-center gap-2.5 sm:gap-3 pt-1.5 sm:pt-2">
             <button
               type="button"
               onMouseEnter={() => contentService.prefetchVideoSubtitles(video, uiLang)}
               onClick={() => onPlay(video)}
-              className="inline-flex items-center gap-2 px-4 py-2.5 sm:px-6 sm:py-3 bg-white hover:bg-white/90 text-[#080808] font-semibold text-sm sm:text-base rounded transition-transform duration-150 active:scale-[0.98] whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5CF6]"
+              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-3 sm:px-6 sm:py-3 bg-[#C81E3A] hover:bg-[#A2162F] text-[#FAF5EB] font-semibold text-sm sm:text-base rounded shadow-[0_8px_24px_rgba(200,30,58,0.32)] transition-all duration-150 active:scale-[0.98] whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E5C158]"
             >
-              <Play className="w-4 h-4 sm:w-5 sm:h-5 fill-[#080808]" />
+              <Play className="w-4 h-4 sm:w-5 sm:h-5 fill-[#FAF5EB]" />
               <span>
                 {savedProgress
-                  ? `${copy.resume} (${formatTimecode(savedProgress.currentTime)})`
+                  ? `${copy.resume} (${formatPlayerTime(savedProgress.currentTime)})`
                   : copy.play}
               </span>
             </button>
@@ -129,9 +137,9 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
             <button
               type="button"
               onClick={() => onMoreInfo(video)}
-              className="inline-flex items-center gap-2 px-4 py-2.5 sm:px-6 sm:py-3 bg-[#6D6D6E]/60 hover:bg-[#6D6D6E]/80 text-white backdrop-blur-sm font-semibold text-sm sm:text-base rounded transition-colors duration-150 whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5CF6]"
+              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-3 sm:px-6 sm:py-3 bg-[#12201B]/80 hover:bg-[#1C3129] text-[#FAF5EB] border border-[#E5C158]/25 backdrop-blur-sm font-semibold text-sm sm:text-base rounded transition-colors duration-150 whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E5C158]"
             >
-              <Info className="w-4 h-4 sm:w-5 sm:h-5" />
+              <Info className="w-4 h-4 sm:w-5 sm:h-5 text-[#E5C158]" />
               <span>{copy.moreInfo}</span>
             </button>
           </div>
@@ -139,7 +147,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
 
         {/* Hero Slide Indicator if multiple hero videos */}
         {heroVideos.length > 1 && (
-          <div className="mt-8 flex items-center gap-2" role="tablist" aria-label="Featured Hero Switcher">
+          <div className="mt-7 sm:mt-8 flex items-center gap-2" role="tablist" aria-label="Featured Hero Switcher">
             {heroVideos.map((hv, idx) => (
               <button
                 key={hv.id}
@@ -149,7 +157,9 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
                 aria-label={`Show featured video: ${hv.title}`}
                 onClick={() => setActiveIndex(idx)}
                 className={`h-1 rounded-sm transition-all duration-200 ${
-                  idx === activeIndex ? 'w-8 bg-[#8B5CF6]' : 'w-4 bg-white/30 hover:bg-white/55'
+                  idx === activeIndex
+                    ? 'w-8 bg-gradient-to-r from-[#C81E3A] to-[#E5C158]'
+                    : 'w-4 bg-white/30 hover:bg-white/55'
                 }`}
               />
             ))}

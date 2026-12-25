@@ -31,10 +31,10 @@ export const PlayerNextCard: React.FC<PlayerNextCardProps> = ({
   return (
     <div
       onClick={(e) => e.stopPropagation()}
-      className="absolute right-4 sm:right-8 bottom-24 sm:bottom-28 z-40 w-[min(340px,calc(100vw-2rem))] bg-[#181818]/95 backdrop-blur-xl border border-white/12 rounded-lg shadow-[0_20px_50px_rgba(0,0,0,0.8)] overflow-hidden"
+      className="absolute right-4 sm:right-8 bottom-24 sm:bottom-28 z-40 w-[min(340px,calc(100vw-2rem))] bg-[#111E19]/95 backdrop-blur-xl border border-[#E5C158]/22 rounded-lg shadow-[0_20px_50px_rgba(0,0,0,0.8)] overflow-hidden"
     >
       <div className="flex items-start justify-between px-4 pt-3 pb-2">
-        <span className="text-xs font-semibold tracking-wide text-white/75">
+        <span className="text-xs font-semibold tracking-wide text-[#F2D98D]">
           {labels.upNext}
         </span>
         <button
@@ -56,18 +56,18 @@ export const PlayerNextCard: React.FC<PlayerNextCardProps> = ({
             className="w-full h-full object-cover"
           />
           {video.durationSeconds > 0 && (
-            <span className="absolute bottom-1 right-1 px-1 py-0.5 rounded-xs bg-black/80 text-[10px] font-mono-tabular text-white">
+            <span className="absolute bottom-1 right-1 px-1 py-0.5 rounded-xs bg-black/80 text-[10px] font-mono-tabular text-[#FAF5EB]">
               {formatPlayerTime(video.durationSeconds)}
             </span>
           )}
         </div>
 
         <div className="min-w-0 flex-1 space-y-1">
-          <p className="text-sm font-semibold text-white line-clamp-2 leading-snug">
+          <p className="text-sm font-semibold text-[#FAF5EB] line-clamp-2 leading-snug">
             {nextTitle}
           </p>
           {subSummary && (
-            <p className="text-[11px] text-white/55 truncate">{subSummary}</p>
+            <p className="text-[11px] text-[#B9C4BD] truncate">{subSummary}</p>
           )}
         </div>
       </div>
@@ -76,7 +76,7 @@ export const PlayerNextCard: React.FC<PlayerNextCardProps> = ({
         <button
           type="button"
           onClick={() => onPlayNext(video)}
-          className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 bg-white hover:bg-white/90 text-[#0A0A0A] text-xs font-bold rounded transition-colors"
+          className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 bg-[#C81E3A] hover:bg-[#A2162F] text-[#FAF5EB] text-xs font-bold rounded transition-colors"
         >
           <Play className="w-3.5 h-3.5 fill-current" />
           <span>{labels.playNext}</span>

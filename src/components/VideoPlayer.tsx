@@ -10,6 +10,7 @@ import {
   PictureInPicture2,
   Play,
   RotateCcw,
+  RotateCw,
   Scan,
   Settings,
   SkipForward,
@@ -322,6 +323,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
   const [bufferedEnd, setBufferedEnd] = useState(0);
   const [playbackRate, setPlaybackRate] = useState(1);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isViewportFullscreen, setIsViewportFullscreen] = useState(false);
   const [isRotatedFullscreen, setIsRotatedFullscreen] = useState(false);
   const [fillScreen, setFillScreen] = useState(false);
   const [showRemainingTime, setShowRemainingTime] = useState(true);
@@ -406,9 +408,9 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
     [isEmbed, video.videoUrl]
   );
 
-  // Lock background page vertical/horizontal scroll while modal player or rotated fullscreen is active
+  // Lock background page vertical/horizontal scroll while modal player or CSS fullscreen is active
   useEffect(() => {
-    if (isPageMode && !isRotatedFullscreen) return;
+    if (isPageMode && !isViewportFullscreen && !isRotatedFullscreen) return;
     const prevBodyOverflow = document.body.style.overflow;
     const prevHtmlOverflow = document.documentElement.style.overflow;
     const prevBodyOverscroll = document.body.style.overscrollBehavior;
@@ -420,7 +422,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
       document.documentElement.style.overflow = prevHtmlOverflow;
       document.body.style.overscrollBehavior = prevBodyOverscroll;
     };
-  }, [isPageMode, isRotatedFullscreen]);
+  }, [isPageMode, isViewportFullscreen, isRotatedFullscreen]);
 
   const disableYouTubeCaptions = useCallback((player: YTPlayerInstance) => {
     try {
@@ -567,7 +569,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
       observer?.disconnect();
       window.removeEventListener('resize', updateStageSize);
     };
-  }, [isRotatedFullscreen, isFullscreen, isYouTube, viewportSize]);
+  }, [isRotatedFullscreen, isViewportFullscreen, isFullscreen, isYouTube, viewportSize]);
 
   const ytScaleLayout = useMemo(() => {
     if (!isYouTube) return null;
@@ -1525,6 +1527,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
     } catch {
       // Ignore
     }
+    setIsViewportFullscreen(false);
     setIsRotatedFullscreen(false);
     setFillScreen(false);
     setIosNativeYtMode(false);
@@ -1560,8 +1563,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
     const attempts: Array<{ mode: 'landscape' | 'landscape-primary'; delayMs: number }> = [
       { mode: 'landscape', delayMs: 0 },
       { mode: 'landscape', delayMs: 120 },
-      { mode: 'landscape-primary', delayMs: 180 },
-      { mode: 'landscape', delayMs: 260 },
+      { mode: 'landscape-primary', delayMs: 220 },
     ];
 
     for (const attempt of attempts) {
@@ -1578,6 +1580,25 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
     return false;
   }, []);
 
+  const toggleRotateFullscreen = useCallback(async () => {
+    if (isRotatedFullscreen) {
+      setIsRotatedFullscreen(false);
+      return;
+    }
+    // Prefer real browser/OS orientation lock when native fullscreen is active
+    if (isFullscreen) {
+      const locked = await tryLockLandscape();
+      if (locked) {
+        await new Promise((r) => window.setTimeout(r, 450));
+        if (window.innerWidth >= window.innerHeight) {
+          setIsRotatedFullscreen(false);
+          return;
+        }
+      }
+    }
+    setIsRotatedFullscreen(true);
+  }, [isRotatedFullscreen, isFullscreen, tryLockLandscape]);
+
   const toggleFullscreen = useCallback(async () => {
     const videoEl = videoRef.current as WebKitVideoElement | null;
     const container = containerRef.current as
@@ -1585,9 +1606,9 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
       | null;
     if (!container) return;
 
-    // On iOS, immediately jump into the native iOS AVPlayer fullscreen for MP4/HLS
-    // (must run synchronously inside the click handler before any await so WebKit accepts the gesture)
-    if (isIos && !isEmbed && videoEl) {
+    // On iOS MP4/HLS with NO custom subtitles, allow native AVPlayer fullscreen directly
+    // (When custom fan subtitles exist, keep HTML fullscreen so subtitles + player UI stay together)
+    if (isIos && !isEmbed && videoEl && video.subtitles.length === 0) {
       if (videoEl.webkitDisplayingFullscreen && videoEl.webkitExitFullscreen) {
         try {
           videoEl.webkitExitFullscreen();
@@ -1603,14 +1624,12 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
           return;
         } catch {
           syncNativeTrackModes(false);
-          // Fall through to standard fullscreen fallback below
+          // Fall through to standard/viewport fullscreen below
         }
       }
     }
 
-    // On iOS for YouTube embeds, ONLY switch to native iOS player when there are no custom subtitles.
-    // When custom fan subtitles exist, keep our unified player so subtitles remain visible in fullscreen
-    // (native iOS AVPlayer cannot render overlaid HTML fan subtitles and YouTube does not host them).
+    // On iOS for YouTube embeds with NO custom subtitles, allow native iOS player toggle
     if (isIos && isYouTube && video.subtitles.length === 0) {
       persistProgress();
       setOpenMenu(null);
@@ -1626,16 +1645,14 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
     };
     const activeFsElement = document.fullscreenElement || doc.webkitFullscreenElement;
 
-    if (activeFsElement || isRotatedFullscreen) {
+    if (activeFsElement || isViewportFullscreen || isRotatedFullscreen) {
       await exitAllFullscreen();
       return;
     }
 
-    const mobile =
+    const isTouchMobile =
       window.matchMedia('(pointer: coarse)').matches ||
-      /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
-      window.innerWidth < 1024;
-    const inPortrait = window.innerHeight > window.innerWidth;
+      /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
 
     let enteredNativeFs = false;
     const fsOptions: FullscreenOptions = { navigationUI: 'hide' };
@@ -1670,23 +1687,25 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
       }
     }
 
-    if (mobile) {
-      const lockedOrientation = enteredNativeFs ? await tryLockLandscape() : false;
-      if (lockedOrientation) {
-        // Give OS a brief beat to physically rotate before deciding whether CSS fallback is still needed
-        await new Promise((r) => window.setTimeout(r, 220));
-        if (window.innerWidth >= window.innerHeight) {
-          setIsRotatedFullscreen(false);
-        } else {
-          setIsRotatedFullscreen(true);
-        }
-      } else if (window.innerHeight > window.innerWidth || inPortrait) {
-        // Fallback for iOS Safari, Portrait Lock, or restricted mobile WebViews:
-        // rotate the inner player wrapper 90deg edge-to-edge (never overridden by :fullscreen)
-        setIsRotatedFullscreen(true);
-      }
+    if (enteredNativeFs && isTouchMobile && window.innerHeight > window.innerWidth) {
+      // Request genuine OS/browser landscape rotation only — never auto-force CSS rotate-90
+      await tryLockLandscape();
+    } else if (!enteredNativeFs) {
+      // Clean upright viewport fullscreen fallback for iOS Safari / restricted iframes
+      setIsViewportFullscreen(true);
     }
-  }, [isIos, isEmbed, isYouTube, video.subtitles.length, isRotatedFullscreen, exitAllFullscreen, tryLockLandscape, persistProgress, syncNativeTrackModes]);
+  }, [
+    isIos,
+    isEmbed,
+    isYouTube,
+    video.subtitles.length,
+    isViewportFullscreen,
+    isRotatedFullscreen,
+    exitAllFullscreen,
+    tryLockLandscape,
+    persistProgress,
+    syncNativeTrackModes,
+  ]);
 
   const togglePip = async () => {
     const el = videoRef.current;
@@ -1704,23 +1723,17 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
 
   useEffect(() => {
     const doc = document as Document & { webkitFullscreenElement?: Element | null };
-    const isMobileDevice = () =>
+    const isTouchMobile = () =>
       window.matchMedia('(pointer: coarse)').matches ||
-      /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
-      window.innerWidth < 1024;
+      /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
 
     const onFsChange = () => {
       const fsActive = Boolean(document.fullscreenElement || doc.webkitFullscreenElement);
       setIsFullscreen(fsActive);
       if (fsActive) {
-        if (isMobileDevice() && window.innerHeight > window.innerWidth) {
-          void tryLockLandscape().then((locked) => {
-            if (locked && window.innerWidth >= window.innerHeight) {
-              setIsRotatedFullscreen(false);
-            } else if (window.innerHeight > window.innerWidth) {
-              setIsRotatedFullscreen(true);
-            }
-          });
+        setIsViewportFullscreen(false);
+        if (isTouchMobile() && window.innerHeight > window.innerWidth) {
+          void tryLockLandscape();
         }
       } else {
         setIsRotatedFullscreen(false);
@@ -1732,13 +1745,9 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
       }
     };
     const onResizeOrOrientation = () => {
-      if (window.innerWidth >= window.innerHeight) {
-        if (isRotatedFullscreen) {
-          setIsRotatedFullscreen(false);
-        }
-      } else if (isFullscreen && isMobileDevice()) {
-        // User tilted back to portrait while staying fullscreen
-        setIsRotatedFullscreen(true);
+      // Automatically clear manual CSS rotation once the real browser rotates to landscape
+      if (window.innerWidth >= window.innerHeight && isRotatedFullscreen) {
+        setIsRotatedFullscreen(false);
       }
     };
     document.addEventListener('fullscreenchange', onFsChange);
@@ -1751,7 +1760,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
       window.removeEventListener('resize', onResizeOrOrientation);
       window.removeEventListener('orientationchange', onResizeOrOrientation);
     };
-  }, [isFullscreen, isRotatedFullscreen, tryLockLandscape]);
+  }, [isRotatedFullscreen, tryLockLandscape]);
 
   // Unlock orientation cleanly if user navigates away while fullscreen
   useEffect(() => {
@@ -1781,7 +1790,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
       if (e.key === 'Escape') {
         if (openMenu) {
           setOpenMenu(null);
-        } else if (isRotatedFullscreen) {
+        } else if (isViewportFullscreen || isRotatedFullscreen) {
           void exitAllFullscreen();
         } else if (!document.fullscreenElement && !isPageMode) {
           persistProgress();
@@ -1817,6 +1826,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
     isGenericEmbed,
     ytApiFallback,
     openMenu,
+    isViewportFullscreen,
     isRotatedFullscreen,
     exitAllFullscreen,
     onBack,
@@ -1854,7 +1864,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
           {activeTrackId !== 'off' && (
             <span
               aria-hidden="true"
-              className="absolute bottom-0.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-[#8B5CF6]"
+              className="absolute bottom-0.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-[#E5C158]"
             />
           )}
         </button>
@@ -1901,7 +1911,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
       ? actualQualityLabel
       : selectedQualityOption?.shortLabel || actualQualityLabel || copy.qualityAuto;
 
-  const effectiveFullscreen = isFullscreen || isRotatedFullscreen;
+  const effectiveFullscreen = isFullscreen || isViewportFullscreen || isRotatedFullscreen;
   const showUnifiedPlayer = !isGenericEmbed && !ytApiFallback;
   const showNextPrompt =
     Boolean(nextVideo && onPlayNext) &&
@@ -1968,7 +1978,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
                 }}
                 aria-label={copy.backToBrowse}
                 title={copy.backToBrowse}
-                className="group inline-flex items-center justify-center w-11 h-11 rounded-full text-white/90 hover:text-white hover:bg-white/10 transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5CF6] shrink-0"
+                className="group inline-flex items-center justify-center w-11 h-11 rounded-full text-white/90 hover:text-white hover:bg-white/10 transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E5C158] shrink-0"
               >
                 <ArrowLeft className="w-7 h-7 transition-transform duration-150 group-hover:-translate-x-0.5" />
               </button>
@@ -1980,7 +1990,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
 
             {video.isFansubOriginal && (
               <div className="hidden sm:flex items-center gap-2 text-[11px] tracking-[0.18em] font-semibold text-white/75 whitespace-nowrap shrink-0 pr-1">
-                <span className="inline-block w-1 h-3 bg-[#8B5CF6]" aria-hidden="true" />
+                <span className="inline-block w-1 h-3 bg-[#E5C158]" aria-hidden="true" />
                 <span>{copy.fansubOriginal}</span>
               </div>
             )}
@@ -1990,7 +2000,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
         {/* Resume Playback Toast */}
         {resumedBanner !== null && (
           <div
-            className={`absolute left-1/2 -translate-x-1/2 z-40 flex items-center gap-2.5 sm:gap-3 max-w-[calc(100%-1.5rem)] bg-[#181818]/92 backdrop-blur-md border border-white/12 rounded-md shadow-2xl whitespace-nowrap ${
+            className={`absolute left-1/2 -translate-x-1/2 z-40 flex items-center gap-2.5 sm:gap-3 max-w-[calc(100%-1.5rem)] bg-[#111E19]/92 backdrop-blur-md border border-white/12 rounded-md shadow-2xl whitespace-nowrap ${
               isPageMode && !effectiveFullscreen
                 ? 'top-2.5 sm:top-4 px-3 py-1 sm:px-4 sm:py-2 text-[11px] sm:text-sm'
                 : 'top-16 sm:top-20 px-4 py-2 text-xs sm:text-sm'
@@ -2010,7 +2020,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
                 onProgressUpdated();
                 setResumedBanner(null);
               }}
-              className="text-[#A78BFA] hover:text-white font-semibold transition-colors"
+              className="text-[#F2D98D] hover:text-white font-semibold transition-colors"
             >
               {copy.startOver}
             </button>
@@ -2063,7 +2073,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
             )}
 
             {video.subtitles.length > 0 && (
-              <div className="w-full max-w-6xl bg-[#181818] border border-white/10 rounded-md px-4 py-2 flex flex-wrap items-center justify-between gap-3 z-30">
+              <div className="w-full max-w-6xl bg-[#111E19] border border-white/10 rounded-md px-4 py-2 flex flex-wrap items-center justify-between gap-3 z-30">
                 <div className="flex items-center gap-2 text-xs">
                   <button
                     type="button"
@@ -2175,7 +2185,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
                         persistProgress();
                         setIosNativeYtMode(false);
                       }}
-                      className="pointer-events-auto px-4 py-2 bg-[#8B5CF6] hover:bg-[#6D28D9] text-white text-xs font-semibold rounded shadow-xl transition-colors"
+                      className="pointer-events-auto px-4 py-2 bg-[#C81E3A] hover:bg-[#A2162F] text-white text-xs font-semibold rounded shadow-xl transition-colors"
                     >
                       {copy.iosNativeBack}
                     </button>
@@ -2272,7 +2282,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
             {/* Buffering Spinner */}
             {isBuffering && isPlaying && !mediaError && !iosNativeYtMode && (
               <div className="pointer-events-none absolute inset-0 z-25 flex items-center justify-center">
-                <div className="w-12 h-12 rounded-full border-[3px] border-white/20 border-t-[#8B5CF6] animate-spin" />
+                <div className="w-12 h-12 rounded-full border-[3px] border-white/20 border-t-[#E5C158] animate-spin" />
               </div>
             )}
 
@@ -2289,7 +2299,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
                   togglePlay();
                 }}
                 aria-label={hasEnded ? copy.replay : copy.play}
-                className="absolute z-25 w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-black/55 hover:bg-black/75 border border-white/30 backdrop-blur-md text-white flex items-center justify-center shadow-2xl transition-all duration-150 hover:scale-105 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5CF6]"
+                className="absolute z-25 w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-black/55 hover:bg-black/75 border border-white/30 backdrop-blur-md text-white flex items-center justify-center shadow-2xl transition-all duration-150 hover:scale-105 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E5C158]"
               >
                 {isBuffering ? (
                   <div className="w-7 h-7 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -2303,7 +2313,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
 
             {/* Media Error Fallback */}
             {mediaError && (
-              <div className="absolute inset-x-4 max-w-md mx-auto bg-[#181818]/95 border border-white/15 rounded-lg p-6 text-center space-y-3 z-30 shadow-2xl backdrop-blur-md">
+              <div className="absolute inset-x-4 max-w-md mx-auto bg-[#111E19]/95 border border-white/15 rounded-lg p-6 text-center space-y-3 z-30 shadow-2xl backdrop-blur-md">
                 <p className="text-sm text-white font-medium">{mediaError}</p>
                 <button
                   type="button"
@@ -2311,7 +2321,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
                     e.stopPropagation();
                     void exitAllFullscreen().finally(() => onBack());
                   }}
-                  className="px-5 py-2 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-xs font-semibold rounded transition-colors"
+                  className="px-5 py-2 bg-[#C81E3A] hover:bg-[#A2162F] text-white text-xs font-semibold rounded transition-colors"
                 >
                   {copy.backToBrowse}
                 </button>
@@ -2341,7 +2351,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
                   WebkitTransform: 'translate3d(0, 0, 0)',
                 }}
                 className={`pointer-events-none absolute inset-x-3 sm:inset-x-8 z-30 justify-center transition-[bottom] duration-200 ${
-                  isPageMode && !effectiveFullscreen && !isPlaying && !hasPlayedOnce
+                  !isPlaying && !hasPlayedOnce && (isRotatedFullscreen || (isPageMode && !effectiveFullscreen))
                     ? 'hidden sm:flex'
                     : 'flex'
                 } ${
@@ -2412,7 +2422,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
                       }}
                       aria-label={hasEnded ? copy.replay : isPlaying ? 'Pause' : 'Play'}
                       title={hasEnded ? copy.replay : isPlaying ? 'Pause (Space)' : 'Play (Space)'}
-                      className="inline-flex items-center justify-center w-9 h-9 sm:w-11 sm:h-11 rounded-full text-white hover:scale-110 transition-transform duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5CF6]"
+                      className="inline-flex items-center justify-center w-9 h-9 sm:w-11 sm:h-11 rounded-full text-white hover:scale-110 transition-transform duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E5C158]"
                     >
                       {hasEnded ? (
                         <RotateCcw className="w-5 h-5 sm:w-7 sm:h-7" />
@@ -2428,7 +2438,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
                       onClick={() => seekBy(-10)}
                       aria-label={copy.rewind10}
                       title={copy.rewind10}
-                      className="inline-flex items-center justify-center w-9 h-9 sm:w-11 sm:h-11 rounded-full text-white/90 hover:text-white hover:scale-110 transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5CF6]"
+                      className="inline-flex items-center justify-center w-9 h-9 sm:w-11 sm:h-11 rounded-full text-white/90 hover:text-white hover:scale-110 transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E5C158]"
                     >
                       <SkipBack10Icon className="w-5 h-5 sm:w-[26px] sm:h-[26px]" />
                     </button>
@@ -2438,7 +2448,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
                       onClick={() => seekBy(10)}
                       aria-label={copy.forward10}
                       title={copy.forward10}
-                      className="inline-flex items-center justify-center w-9 h-9 sm:w-11 sm:h-11 rounded-full text-white/90 hover:text-white hover:scale-110 transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5CF6]"
+                      className="inline-flex items-center justify-center w-9 h-9 sm:w-11 sm:h-11 rounded-full text-white/90 hover:text-white hover:scale-110 transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E5C158]"
                     >
                       <SkipForward10Icon className="w-5 h-5 sm:w-[26px] sm:h-[26px]" />
                     </button>
@@ -2454,7 +2464,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
                         onClick={toggleMute}
                         aria-label={isMuted ? 'Unmute' : 'Mute'}
                         title={isMuted ? 'Unmute (M)' : 'Mute (M)'}
-                        className="inline-flex items-center justify-center w-9 h-9 sm:w-11 sm:h-11 rounded-full text-white/90 hover:text-white hover:scale-110 transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5CF6]"
+                        className="inline-flex items-center justify-center w-9 h-9 sm:w-11 sm:h-11 rounded-full text-white/90 hover:text-white hover:scale-110 transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E5C158]"
                       >
                         {isMuted || volume === 0 ? (
                           <VolumeX className="w-5 h-5 sm:w-6 sm:h-6" />
@@ -2467,7 +2477,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
 
                       {/* Vertical Volume Popover (desktop) */}
                       <div
-                        className={`hidden sm:flex flex-col items-center justify-center absolute bottom-12 left-1/2 -translate-x-1/2 w-10 h-32 py-3 rounded-lg bg-[#181818]/95 border border-white/12 shadow-2xl backdrop-blur-xl transition-all duration-150 z-50 ${
+                        className={`hidden sm:flex flex-col items-center justify-center absolute bottom-12 left-1/2 -translate-x-1/2 w-10 h-32 py-3 rounded-lg bg-[#111E19]/95 border border-white/12 shadow-2xl backdrop-blur-xl transition-all duration-150 z-50 ${
                           volumeHovered
                             ? 'opacity-100 translate-y-0 pointer-events-auto'
                             : 'opacity-0 translate-y-1 pointer-events-none'
@@ -2481,7 +2491,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
                           value={isMuted ? 0 : volume}
                           onChange={(e) => handleVolumeChange(Number(e.target.value))}
                           aria-label="Volume"
-                          className="player-volume-vertical h-24 w-1.5 accent-[#8B5CF6] cursor-pointer"
+                          className="player-volume-vertical h-24 w-1.5 accent-[#E5C158] cursor-pointer"
                         />
                       </div>
                     </div>
@@ -2508,13 +2518,13 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
                           onClick={() => handleTriggerPlayNext(nextVideo)}
                           aria-label={copy.nextVideo}
                           title={copy.nextVideo}
-                          className="inline-flex items-center justify-center w-10 h-10 rounded-full text-white/80 hover:text-white hover:scale-110 transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5CF6]"
+                          className="inline-flex items-center justify-center w-10 h-10 rounded-full text-white/80 hover:text-white hover:scale-110 transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E5C158]"
                         >
                           <SkipForward className="w-5 h-5 sm:w-6 sm:h-6" />
                         </button>
 
                         {nextBtnHovered && !openMenu && (
-                          <div className="hidden sm:block absolute bottom-[calc(100%+4.25rem)] right-0 w-72 bg-[#181818]/96 backdrop-blur-xl border border-white/12 rounded-lg shadow-2xl overflow-hidden z-50 pointer-events-none">
+                          <div className="hidden sm:block absolute bottom-[calc(100%+4.25rem)] right-0 w-72 bg-[#111E19]/96 backdrop-blur-xl border border-white/12 rounded-lg shadow-2xl overflow-hidden z-50 pointer-events-none">
                             <div className="px-3.5 pt-2.5 pb-1.5 text-[11px] font-semibold text-white/60">
                               {copy.nextVideo}
                             </div>
@@ -2564,14 +2574,14 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
                       >
                         <Gauge className="w-5 h-5 sm:w-[22px] sm:h-[22px] shrink-0" />
                         {playbackRate !== 1 && (
-                          <span className="text-[11px] font-mono-tabular font-semibold text-[#A78BFA]">
+                          <span className="text-[11px] font-mono-tabular font-semibold text-[#F2D98D]">
                             {playbackRate}x
                           </span>
                         )}
                       </button>
 
                       {openMenu === 'speed' && (
-                        <div className="absolute bottom-[calc(100%+4.25rem)] right-0 w-48 max-w-[calc(100vw-2rem)] bg-[#181818]/96 backdrop-blur-xl border border-white/12 rounded-lg shadow-[0_24px_60px_rgba(0,0,0,0.85)] py-1.5 z-50">
+                        <div className="absolute bottom-[calc(100%+4.25rem)] right-0 w-48 max-w-[calc(100vw-2rem)] bg-[#111E19]/96 backdrop-blur-xl border border-white/12 rounded-lg shadow-[0_24px_60px_rgba(0,0,0,0.85)] py-1.5 z-50">
                           <div className="px-4 py-2 text-xs font-semibold text-white/60 border-b border-white/10">
                             {copy.speed}
                           </div>
@@ -2589,7 +2599,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
                                 }`}
                               >
                                 <span>{rate === 1 ? '1.0x (Normal)' : `${rate}x`}</span>
-                                {isActive && <Check className="w-4 h-4 text-[#8B5CF6]" />}
+                                {isActive && <Check className="w-4 h-4 text-[#E5C158]" />}
                               </button>
                             );
                           })}
@@ -2618,7 +2628,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
                         </button>
 
                         {openMenu === 'quality' && (
-                          <div className="absolute bottom-[calc(100%+4.25rem)] right-0 w-56 max-w-[calc(100vw-2rem)] max-h-[60vh] overflow-y-auto bg-[#181818]/96 backdrop-blur-xl border border-white/12 rounded-lg shadow-[0_24px_60px_rgba(0,0,0,0.85)] py-1.5 z-50">
+                          <div className="absolute bottom-[calc(100%+4.25rem)] right-0 w-56 max-w-[calc(100vw-2rem)] max-h-[60vh] overflow-y-auto bg-[#111E19]/96 backdrop-blur-xl border border-white/12 rounded-lg shadow-[0_24px_60px_rgba(0,0,0,0.85)] py-1.5 z-50">
                             <div className="px-4 py-2 text-xs font-semibold text-white/60 border-b border-white/10 flex items-center justify-between gap-2">
                               <span>{copy.quality}</span>
                               {actualQualityLabel && (
@@ -2646,7 +2656,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
                                 >
                                   <span className="truncate">{displayLabel}</span>
                                   {isSelected && (
-                                    <Check className="w-4 h-4 text-[#8B5CF6] shrink-0" />
+                                    <Check className="w-4 h-4 text-[#E5C158] shrink-0" />
                                   )}
                                 </button>
                               );
@@ -2656,6 +2666,24 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
                       </div>
                     )}
 
+                    {/* Optional Manual Screen Rotate (only in portrait fullscreen) */}
+                    {effectiveFullscreen &&
+                      (isRotatedFullscreen || viewportSize.height > viewportSize.width) && (
+                        <button
+                          type="button"
+                          onClick={() => void toggleRotateFullscreen()}
+                          aria-label={isRotatedFullscreen ? copy.resetRotation : copy.rotateScreen}
+                          title={isRotatedFullscreen ? copy.resetRotation : copy.rotateScreen}
+                          className={`inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-full transition-all duration-150 hover:scale-110 ${
+                            isRotatedFullscreen
+                              ? 'text-[#F2D98D]'
+                              : 'text-white/75 hover:text-white'
+                          }`}
+                        >
+                          <RotateCw className="w-5 h-5" />
+                        </button>
+                      )}
+
                     {/* Edge-to-Edge Fill / Fit Toggle (Fullscreen) */}
                     {effectiveFullscreen && (
                       <button
@@ -2664,7 +2692,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
                         aria-label={fillScreen ? copy.fitScreen : copy.fillScreen}
                         title={fillScreen ? copy.fitScreen : copy.fillScreen}
                         className={`inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-full transition-all duration-150 hover:scale-110 ${
-                          fillScreen ? 'text-[#A78BFA]' : 'text-white/75 hover:text-white'
+                          fillScreen ? 'text-[#F2D98D]' : 'text-white/75 hover:text-white'
                         }`}
                       >
                         <Scan className="w-5 h-5" />
@@ -2690,7 +2718,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
                       onClick={toggleFullscreen}
                       aria-label={effectiveFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}
                       title={effectiveFullscreen ? 'Exit Fullscreen (F)' : 'Enter Fullscreen (F)'}
-                      className="inline-flex items-center justify-center w-9 h-9 sm:w-11 sm:h-11 rounded-full text-white/90 hover:text-white hover:scale-110 transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5CF6]"
+                      className="inline-flex items-center justify-center w-9 h-9 sm:w-11 sm:h-11 rounded-full text-white/90 hover:text-white hover:scale-110 transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E5C158]"
                     >
                       {effectiveFullscreen ? (
                         <Minimize className="w-5 h-5 sm:w-6 sm:h-6" />

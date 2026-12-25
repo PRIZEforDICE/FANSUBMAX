@@ -141,11 +141,11 @@ export const PlayerTimeline: React.FC<PlayerTimelineProps> = ({
             className="pointer-events-none absolute bottom-full mb-1.5 -translate-x-1/2 z-50 flex flex-col items-center gap-1"
           >
             {previewSubtitle && (
-              <div className="max-w-[240px] sm:max-w-xs truncate rounded bg-[#141414]/95 border border-white/15 px-2.5 py-0.5 text-[11px] text-white/95 shadow-xl backdrop-blur-md">
+              <div className="max-w-[240px] sm:max-w-xs truncate rounded bg-[#12201B]/95 border border-[#E5C158]/25 px-2.5 py-0.5 text-[11px] text-[#FAF5EB] shadow-xl backdrop-blur-md">
                 {previewSubtitle}
               </div>
             )}
-            <div className="rounded bg-[#0A0A0A]/95 px-2 py-0.5 text-[11px] font-semibold font-mono-tabular text-white shadow-xl border border-white/12 whitespace-nowrap">
+            <div className="rounded bg-[#070E0B]/95 px-2 py-0.5 text-[11px] font-semibold font-mono-tabular text-[#FAF5EB] shadow-xl border border-[#E5C158]/25 whitespace-nowrap">
               {formatPlayerTime(previewTime)}
             </div>
           </div>
@@ -173,23 +173,23 @@ export const PlayerTimeline: React.FC<PlayerTimelineProps> = ({
 
           {/* Active progress fill */}
           <div
-            className="absolute inset-y-0 left-0 rounded-full bg-[#8B5CF6]"
+            className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-[#C81E3A] to-[#E5C158]"
             style={{ width: `${progressPercent}%` }}
           />
 
           {/* Hover hairline marker */}
           {(isHovered || isDragging) && hoverRatio !== null && (
             <div
-              className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-[2px] h-3 bg-white/90 rounded-full pointer-events-none"
+              className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-[2px] h-3 bg-[#FAF5EB]/90 rounded-full pointer-events-none"
               style={{ left: `${hoverRatio * 100}%` }}
             />
           )}
         </div>
 
-        {/* Circular Netflix scrubber thumb */}
+        {/* Circular Christmas champagne-gold scrubber thumb */}
         <div
           style={{ left: `${progressPercent}%` }}
-          className={`pointer-events-none absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#8B5CF6] shadow-[0_0_0_4px_rgba(139,92,246,0.28)] transition-transform duration-150 ease-out ${
+          className={`pointer-events-none absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#F2D98D] shadow-[0_0_0_4px_rgba(229,193,88,0.28)] transition-transform duration-150 ease-out ${
             isHovered || isDragging ? 'w-4 h-4 sm:w-[18px] sm:h-[18px] scale-100' : 'w-3.5 h-3.5 scale-90'
           }`}
         />

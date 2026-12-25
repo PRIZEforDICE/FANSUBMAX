@@ -80,7 +80,7 @@ export const PlayerSubtitlesPopover: React.FC<PlayerSubtitlesPopoverProps> = ({
     <div
       role="dialog"
       aria-label={labels.subtitles}
-      className="absolute bottom-[calc(100%+4.25rem)] right-0 w-[min(330px,calc(100vw-1.5rem))] max-h-[min(72vh,520px)] overflow-y-auto bg-[#181818]/96 backdrop-blur-xl border border-white/12 rounded-lg shadow-[0_24px_60px_rgba(0,0,0,0.85)] z-50"
+      className="absolute bottom-[calc(100%+4.25rem)] right-0 w-[min(330px,calc(100vw-1.5rem))] max-h-[min(72vh,520px)] overflow-y-auto bg-[#111E19]/96 backdrop-blur-xl border border-[#E5C158]/20 rounded-lg shadow-[0_24px_60px_rgba(0,0,0,0.85)] z-50"
       onClick={(e) => e.stopPropagation()}
     >
       {/* Header + Tabs */}
@@ -97,7 +97,7 @@ export const PlayerSubtitlesPopover: React.FC<PlayerSubtitlesPopoverProps> = ({
           >
             {labels.tabTracks}
             {tab === 'tracks' && (
-              <span className="pointer-events-none absolute inset-x-0 -bottom-[9px] h-[2px] bg-[#8B5CF6] rounded-full" />
+              <span className="pointer-events-none absolute inset-x-0 -bottom-[9px] h-[2px] bg-[#E5C158] rounded-full" />
             )}
           </button>
           {tracks.length > 0 && (
@@ -112,7 +112,7 @@ export const PlayerSubtitlesPopover: React.FC<PlayerSubtitlesPopoverProps> = ({
             >
               {labels.tabAppearance}
               {tab === 'appearance' && (
-                <span className="pointer-events-none absolute inset-x-0 -bottom-[9px] h-[2px] bg-[#8B5CF6] rounded-full" />
+                <span className="pointer-events-none absolute inset-x-0 -bottom-[9px] h-[2px] bg-[#E5C158] rounded-full" />
               )}
             </button>
           )}
@@ -143,7 +143,7 @@ export const PlayerSubtitlesPopover: React.FC<PlayerSubtitlesPopoverProps> = ({
             }`}
           >
             <span>{labels.subtitleOff}</span>
-            {activeTrackId === 'off' && <Check className="w-4 h-4 text-[#8B5CF6] shrink-0" />}
+            {activeTrackId === 'off' && <Check className="w-4 h-4 text-[#E5C158] shrink-0" />}
           </button>
 
           {tracks.length === 0 ? (
@@ -171,7 +171,7 @@ export const PlayerSubtitlesPopover: React.FC<PlayerSubtitlesPopoverProps> = ({
                       {track.format}
                     </span>
                   </span>
-                  {isActive && <Check className="w-4 h-4 text-[#8B5CF6] shrink-0" />}
+                  {isActive && <Check className="w-4 h-4 text-[#E5C158] shrink-0" />}
                 </button>
               );
             })
@@ -189,7 +189,7 @@ export const PlayerSubtitlesPopover: React.FC<PlayerSubtitlesPopoverProps> = ({
                   onChangeStyle(DEFAULT_SUBTITLE_STYLE);
                   onChangeOffset(0);
                 }}
-                className="text-xs text-[#A78BFA] hover:text-white transition-colors"
+                className="text-xs text-[#F2D98D] hover:text-[#FAF5EB] transition-colors"
               >
                 {labels.resetStyle}
               </button>
@@ -202,7 +202,7 @@ export const PlayerSubtitlesPopover: React.FC<PlayerSubtitlesPopoverProps> = ({
                   onClick={() => onChangeStyle({ ...subStyle, fontSize: sz })}
                   className={`py-1.5 text-xs font-semibold uppercase rounded transition-colors ${
                     subStyle.fontSize === sz
-                      ? 'bg-[#8B5CF6] text-white'
+                      ? 'bg-[#C81E3A] text-[#FAF5EB]'
                       : 'text-white/65 hover:text-white'
                   }`}
                 >
@@ -229,7 +229,7 @@ export const PlayerSubtitlesPopover: React.FC<PlayerSubtitlesPopoverProps> = ({
               onChange={(e) =>
                 onChangeStyle({ ...subStyle, textOpacity: Number(e.target.value) })
               }
-              className="w-full accent-[#8B5CF6] cursor-pointer"
+              className="w-full accent-[#E5C158] cursor-pointer"
             />
           </div>
 
@@ -266,7 +266,7 @@ export const PlayerSubtitlesPopover: React.FC<PlayerSubtitlesPopoverProps> = ({
                   }
                   className={`py-1.5 px-1 text-[11px] font-medium rounded truncate transition-colors ${
                     subStyle.bgPreset === preset
-                      ? 'bg-[#8B5CF6] text-white'
+                      ? 'bg-[#C81E3A] text-[#FAF5EB]'
                       : 'text-white/65 hover:text-white'
                   }`}
                 >
@@ -303,7 +303,7 @@ export const PlayerSubtitlesPopover: React.FC<PlayerSubtitlesPopoverProps> = ({
                   bgOpacity: val,
                 });
               }}
-              className="w-full accent-[#8B5CF6] cursor-pointer"
+              className="w-full accent-[#E5C158] cursor-pointer"
             />
           </div>
 

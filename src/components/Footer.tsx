@@ -19,9 +19,9 @@ export const Footer: React.FC<FooterProps> = ({
   const copy = getCopy(uiLang);
 
   return (
-    <footer className="mt-10 sm:mt-16 border-t border-white/10 bg-[#080808] text-[#B3B3B3]">
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-8 py-10 sm:py-16 space-y-6 sm:space-y-8">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+    <footer className="mt-10 sm:mt-16 border-t border-[#E5C158]/18 bg-[#070E0B] text-[#B9C4BD]">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-8 pt-10 sm:pt-16 pb-[max(2.5rem,env(safe-area-inset-bottom))] sm:pb-16 space-y-6 sm:space-y-8">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div className="space-y-3">
             <div className="flex items-center gap-3">
               <img
@@ -31,36 +31,39 @@ export const Footer: React.FC<FooterProps> = ({
                 referrerPolicy="no-referrer"
               />
             </div>
-            <p className="text-sm text-white/85 font-medium">{copy.footerTagline}</p>
+            <p className="text-sm text-[#FAF5EB]/85 font-medium">{copy.footerTagline}</p>
           </div>
+          <p className="text-xs tracking-[0.14em] uppercase text-[#E5C158]/85 font-medium">
+            {uiLang === 'th' ? 'สุขสันต์เทศกาลคริสต์มาส' : 'Holiday Edition · Merry Christmas'}
+          </p>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-y-3 gap-x-6 text-xs sm:text-sm">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-y-1.5 gap-x-6 text-xs sm:text-sm">
           <button
             type="button"
             onClick={() => onOpenTopic('about')}
-            className="text-left hover:text-white transition-colors"
+            className="text-left py-1.5 hover:text-[#FAF5EB] transition-colors"
           >
             {copy.footerAbout}
           </button>
           <button
             type="button"
             onClick={() => onOpenTopic('credits')}
-            className="text-left hover:text-white transition-colors"
+            className="text-left py-1.5 hover:text-[#FAF5EB] transition-colors"
           >
             {copy.footerCredits}
           </button>
           <button
             type="button"
             onClick={() => onOpenTopic('copyright')}
-            className="text-left hover:text-white transition-colors"
+            className="text-left py-1.5 hover:text-[#FAF5EB] transition-colors"
           >
             {copy.footerCopyright}
           </button>
           <button
             type="button"
             onClick={() => onOpenTopic('contact')}
-            className="text-left hover:text-white transition-colors"
+            className="text-left py-1.5 hover:text-[#FAF5EB] transition-colors"
           >
             {copy.footerContact}
           </button>
@@ -68,14 +71,14 @@ export const Footer: React.FC<FooterProps> = ({
             href={settings.prizeForDiceUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 hover:text-white transition-colors"
+            className="inline-flex items-center gap-1.5 py-1.5 hover:text-[#F2D98D] transition-colors"
           >
             <span>{copy.footerOfficialSite}</span>
-            <ExternalLink className="w-3 h-3" />
+            <ExternalLink className="w-3 h-3 text-[#E5C158]" />
           </a>
         </div>
 
-        <div className="pt-6 border-t border-white/10 space-y-2 text-xs text-[#B3B3B3]/80 max-w-4xl leading-relaxed">
+        <div className="pt-6 border-t border-white/10 space-y-2 text-xs text-[#B9C4BD]/80 max-w-4xl leading-relaxed">
           <p>{copy.footerDisclaimer}</p>
           <p>© 2026 fansub.prizefordice.com. All Rights Reserved.</p>
         </div>

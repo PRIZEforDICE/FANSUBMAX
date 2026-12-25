@@ -5,6 +5,7 @@
 
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { CategoryRow } from './components/CategoryRow';
+import { ChristmasAmbience } from './components/ChristmasAmbience';
 import { Footer, FooterTopic } from './components/Footer';
 import { HeroBanner } from './components/HeroBanner';
 import { InfoDialog } from './components/InfoDialog';
@@ -253,7 +254,7 @@ export default function App() {
 
   if (adminOpen) {
     return (
-      <Suspense fallback={<div className="min-h-screen bg-[#141414]" />}>
+      <Suspense fallback={<div className="min-h-screen bg-[#0A1310]" />}>
         <AdminDashboard
           onExit={handleExitAdmin}
           onLibraryChanged={() => {
@@ -269,7 +270,8 @@ export default function App() {
   const gridHeading = searchQuery.trim() ? copy.searchResultsTitle : copy.navAllVideos;
 
   return (
-    <div className="min-h-screen bg-[#141414] text-white flex flex-col">
+    <div className="min-h-screen bg-[#0A1310] text-[#FAF5EB] flex flex-col">
+      {!watchVideo && <ChristmasAmbience />}
       <Navbar
         activeSection={activeSection}
         onSelectSection={handleSelectSection}
@@ -294,7 +296,7 @@ export default function App() {
             <button
               type="button"
               onClick={loadLibrary}
-              className="px-5 py-2.5 bg-[#8B5CF6] hover:bg-[#6D28D9] text-white text-sm font-semibold rounded transition-colors"
+              className="px-5 py-2.5 bg-[#C81E3A] hover:bg-[#A2162F] text-[#FAF5EB] text-sm font-semibold rounded transition-colors"
             >
               Retry
             </button>
@@ -325,16 +327,16 @@ export default function App() {
           />
         ) : isVideoRoute ? (
           <div className="min-h-[70vh] flex flex-col items-center justify-center px-4 text-center space-y-4 pt-20">
-            <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#FAF5EB]">
               {copy.videoNotFoundTitle}
             </h1>
-            <p className="text-sm sm:text-base text-[#B3B3B3] max-w-md">
+            <p className="text-sm sm:text-base text-[#B9C4BD] max-w-md">
               {copy.videoNotFoundBody}
             </p>
             <button
               type="button"
               onClick={handleCloseVideoDetail}
-              className="px-6 py-2.5 bg-white hover:bg-white/90 text-[#080808] text-sm font-semibold rounded transition-colors"
+              className="px-6 py-2.5 bg-[#C81E3A] hover:bg-[#A2162F] text-[#FAF5EB] text-sm font-semibold rounded transition-colors"
             >
               {copy.backToBrowse}
             </button>
@@ -357,7 +359,7 @@ export default function App() {
             onMoreInfo={handleOpenVideoDetail}
           />
         ) : videos.length === 0 ? (
-          <section className="relative w-full min-h-[78vh] lg:min-h-[84vh] flex items-end overflow-hidden bg-[#080808]">
+          <section className="relative w-full min-h-[78svh] lg:min-h-[84vh] flex items-end overflow-hidden bg-[#070E0B]">
             <div className="absolute inset-0">
               <img
                 src="/src/assets/images/hero_dice_concert_showcase_1797256121049.jpg"
@@ -367,24 +369,24 @@ export default function App() {
               />
               <div
                 aria-hidden="true"
-                className="absolute inset-0 bg-gradient-to-r from-[#141414] via-[#141414]/75 to-transparent"
+                className="absolute inset-0 bg-gradient-to-r from-[#0A1310] via-[#0A1310]/75 to-transparent"
               />
               <div
                 aria-hidden="true"
-                className="absolute inset-0 bg-gradient-to-t from-[#141414] via-[#141414]/40 to-[#080808]/50"
+                className="absolute inset-0 bg-gradient-to-t from-[#0A1310] via-[#0A1310]/40 to-[#070E0B]/50"
               />
             </div>
 
             <div className="relative z-10 w-full max-w-[1440px] mx-auto px-4 sm:px-8 pb-20 pt-28">
               <div className="max-w-2xl space-y-4">
-                <div className="flex items-center gap-2.5 text-xs tracking-[0.18em] font-semibold text-white/90">
-                  <span className="inline-block w-1.5 h-3.5 bg-[#8B5CF6]" aria-hidden="true" />
+                <div className="flex items-center gap-2.5 text-xs tracking-[0.18em] font-semibold text-[#F2D98D]">
+                  <span className="inline-block w-1.5 h-3.5 bg-[#E5C158]" aria-hidden="true" />
                   <span>{copy.fansubOriginal}</span>
                 </div>
-                <h1 className="text-3xl sm:text-5xl font-bold text-white leading-[1.1] tracking-tight">
+                <h1 className="text-3xl sm:text-5xl font-bold text-[#FAF5EB] leading-[1.1] tracking-tight">
                   PRIZE FOR DICE | FANSUB
                 </h1>
-                <p className="text-sm sm:text-base text-[#B3B3B3] leading-relaxed max-w-xl">
+                <p className="text-sm sm:text-base text-[#B9C4BD] leading-relaxed max-w-xl">
                   {uiLang === 'th'
                     ? 'ยังไม่มีวิดีโอเผยแพร่ในขณะนี้ ผลงานแปลและคำบรรยายใหม่จะแสดงที่นี่เร็วๆ นี้'
                     : 'No videos published yet. Curated DICE subtitled releases will appear here soon.'}
@@ -396,13 +398,14 @@ export default function App() {
           <>
             <HeroBanner
               heroVideos={heroVideos}
+              categories={categories}
               uiLang={uiLang}
               watchProgressMap={watchProgressMap}
               onPlay={handlePlayVideo}
               onMoreInfo={handleOpenVideoDetail}
             />
 
-            <div className="-mt-8 relative z-20 space-y-2 pb-4">
+            <div className="-mt-4 sm:-mt-8 relative z-20 space-y-2 pb-4">
               {continueWatchingVideos.length > 0 && (
                 <CategoryRow
                   title={copy.continueWatchingRow}

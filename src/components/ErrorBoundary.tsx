@@ -24,15 +24,15 @@ export class ErrorBoundary extends React.Component<
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-[#141414] text-white flex flex-col items-center justify-center px-6 text-center space-y-4">
+        <div className="min-h-screen bg-[#0A1310] text-[#FAF5EB] flex flex-col items-center justify-center px-6 text-center space-y-4">
           <h1 className="text-xl font-bold tracking-tight">Something went wrong</h1>
-          <p className="text-sm text-[#B3B3B3] max-w-md">
+          <p className="text-sm text-[#B9C4BD] max-w-md">
             เกิดข้อผิดพลาดในการแสดงผล กรุณารีเฟรชหน้าเว็บเพื่อใช้งานต่อ
           </p>
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="px-5 py-2.5 bg-[#8B5CF6] hover:bg-[#6D28D9] text-white text-sm font-semibold rounded transition-colors"
+            className="px-5 py-2.5 bg-[#C81E3A] hover:bg-[#A2162F] text-[#FAF5EB] text-sm font-semibold rounded transition-colors"
           >
             Reload Page
           </button>

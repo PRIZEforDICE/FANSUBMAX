@@ -84,28 +84,28 @@ export const InfoDialog: React.FC<InfoDialogProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#080808]/85 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#070E0B]/85 backdrop-blur-sm p-4"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
     >
       <div
-        className="w-full max-w-lg max-h-[90vh] overflow-y-auto overscroll-contain bg-[#181818] border border-white/10 rounded-md p-5 sm:p-8 space-y-5 shadow-2xl"
+        className="w-full max-w-lg max-h-[90vh] overflow-y-auto overscroll-contain bg-[#12201B] border border-[#E5C158]/20 rounded-md p-5 sm:p-8 space-y-5 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4">
-          <h3 className="text-lg sm:text-xl font-semibold text-white">{current.title}</h3>
+          <h3 className="text-lg sm:text-xl font-semibold text-[#FAF5EB]">{current.title}</h3>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="p-1.5 text-[#B3B3B3] hover:text-white rounded-full hover:bg-white/10 transition-colors"
+            className="p-1.5 text-[#B9C4BD] hover:text-[#FAF5EB] rounded-full hover:bg-white/10 transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <div className="space-y-3 text-sm text-[#B3B3B3] leading-relaxed">
+        <div className="space-y-3 text-sm text-[#B9C4BD] leading-relaxed">
           {current.body.map((paragraph, idx) => (
             <p key={idx}>{paragraph}</p>
           ))}
@@ -115,7 +115,7 @@ export const InfoDialog: React.FC<InfoDialogProps> = ({
           <div className="pt-3 border-t border-white/10 flex flex-col sm:flex-row gap-3">
             <a
               href={`mailto:${settings.contactEmail}`}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#8B5CF6] hover:bg-[#6D28D9] text-white text-sm font-medium rounded transition-colors"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#C81E3A] hover:bg-[#A2162F] text-[#FAF5EB] text-sm font-medium rounded transition-colors"
             >
               <Mail className="w-4 h-4" />
               <span>{settings.contactEmail}</span>
@@ -124,10 +124,10 @@ export const InfoDialog: React.FC<InfoDialogProps> = ({
               href={settings.prizeForDiceUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#1C1C1C] hover:bg-white/10 text-white border border-white/15 text-sm font-medium rounded transition-colors"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#0A1310] hover:bg-white/10 text-[#FAF5EB] border border-[#E5C158]/25 text-sm font-medium rounded transition-colors"
             >
               <span>PRIZE FOR DICE</span>
-              <ExternalLink className="w-4 h-4" />
+              <ExternalLink className="w-4 h-4 text-[#E5C158]" />
             </a>
           </div>
         )}

@@ -15,6 +15,19 @@ interface NavbarProps {
   prizeForDiceUrl: string;
 }
 
+const FAIRY_LIGHTS = Array.from({ length: 18 }, (_, i) => ({
+  color: i % 3 === 0 ? '#E5C158' : i % 3 === 1 ? '#DC2626' : '#FAF5EB',
+  glow:
+    i % 3 === 0
+      ? 'rgba(229,193,88,0.65)'
+      : i % 3 === 1
+        ? 'rgba(220,38,38,0.6)'
+        : 'rgba(250,245,235,0.55)',
+  delay: `${(i * 0.45) % 3.6}s`,
+  duration: `${2.8 + (i % 4) * 0.45}s`,
+  hideMobile: i % 2 === 1,
+}));
+
 export const Navbar: React.FC<NavbarProps> = ({
   activeSection,
   onSelectSection,
@@ -57,25 +70,25 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   return (
     <header
-      className={`fixed top-0 inset-x-0 z-40 transition-colors duration-200 ${
+      className={`fixed top-0 inset-x-0 z-40 pt-[env(safe-area-inset-top)] transition-colors duration-200 ${
         isScrolled || mobileMenuOpen || searchOpen
-          ? 'bg-[#080808]/95 backdrop-blur-md border-b border-white/10'
-          : 'bg-gradient-to-b from-[#080808]/90 via-[#080808]/45 to-transparent'
+          ? 'bg-[#070E0B]/95 backdrop-blur-md border-b border-[#E5C158]/20'
+          : 'bg-gradient-to-b from-[#070E0B]/92 via-[#070E0B]/50 to-transparent'
       }`}
     >
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-8 h-16 md:h-20 flex items-center justify-between gap-4 md:gap-8">
+      <div className="max-w-[1440px] mx-auto px-3 sm:px-8 h-14 sm:h-16 md:h-20 flex items-center justify-between gap-2 sm:gap-4 md:gap-8">
         {/* Left Zone: Brand + Primary Links */}
         <div className="flex items-center gap-6 lg:gap-9 min-w-0">
           <button
             type="button"
             onClick={() => handleNavClick('home')}
-            className="flex items-center shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5CF6] rounded"
+            className="flex items-center shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E5C158] rounded"
             aria-label="FANSUB by PRIZE FOR DICE Home"
           >
             <img
               src="/assets/aistudio/FANSUBW_defc7eb3.png"
               alt="PRIZE FOR DICE | FANSUB"
-              className="h-9 sm:h-11 w-auto object-contain"
+              className="h-8 sm:h-10 lg:h-11 w-auto object-contain"
               referrerPolicy="no-referrer"
             />
           </button>
@@ -88,17 +101,17 @@ export const Navbar: React.FC<NavbarProps> = ({
                   key={item.id}
                   type="button"
                   onClick={() => handleNavClick(item.id)}
-                  className={`relative py-1 text-sm font-medium whitespace-nowrap shrink-0 transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5CF6] rounded ${
+                  className={`relative py-1 text-sm font-medium whitespace-nowrap shrink-0 transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E5C158] rounded ${
                     isActive
-                      ? 'text-white font-semibold'
-                      : 'text-[#B3B3B3] hover:text-white'
+                      ? 'text-[#FAF5EB] font-semibold'
+                      : 'text-[#B9C4BD] hover:text-[#FAF5EB]'
                   }`}
                 >
                   {item.label}
                   {isActive && (
                     <span
                       aria-hidden="true"
-                      className="absolute inset-x-0 -bottom-1 h-0.5 bg-[#8B5CF6]"
+                      className="absolute inset-x-0 -bottom-1 h-0.5 bg-gradient-to-r from-[#C81E3A] via-[#E5C158] to-[#C81E3A]"
                     />
                   )}
                 </button>
@@ -108,13 +121,13 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
 
         {/* Right Zone: Search, Language Selector, Back to PRIZE FOR DICE */}
-        <div className="flex items-center gap-1.5 sm:gap-4 shrink-0">
-          {/* Expandable Search (Inline on sm+, toggle button on <sm) */}
+        <div className="flex items-center gap-1 sm:gap-3.5 shrink-0">
+          {/* Expandable Search */}
           <div className="flex items-center">
             {searchOpen || searchQuery ? (
               <>
-                <div className="hidden sm:flex items-center bg-[#141414] border border-white/25 focus-within:border-[#8B5CF6] rounded px-2.5 py-1.5 w-64 transition-colors">
-                  <Search className="w-4 h-4 text-[#B3B3B3] shrink-0 mr-2" />
+                <div className="hidden sm:flex items-center bg-[#12201B] border border-[#E5C158]/30 focus-within:border-[#E5C158] rounded px-2.5 py-1.5 w-64 transition-colors">
+                  <Search className="w-4 h-4 text-[#B9C4BD] shrink-0 mr-2" />
                   <input
                     ref={searchInputRef}
                     type="search"
@@ -122,7 +135,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     onChange={(e) => onSearchChange(e.target.value)}
                     placeholder={copy.searchPlaceholder}
                     aria-label={copy.searchPlaceholder}
-                    className="bg-transparent text-sm text-white placeholder-[#B3B3B3]/70 w-full focus:outline-none"
+                    className="bg-transparent text-sm text-[#FAF5EB] placeholder-[#B9C4BD]/70 w-full focus:outline-none"
                   />
                   <button
                     type="button"
@@ -131,7 +144,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       setSearchOpen(false);
                     }}
                     aria-label="Close search"
-                    className="text-[#B3B3B3] hover:text-white ml-1 p-0.5 shrink-0"
+                    className="text-[#B9C4BD] hover:text-[#FAF5EB] ml-1 p-0.5 shrink-0"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -143,7 +156,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     setSearchOpen(false);
                   }}
                   aria-label="Close search"
-                  className="sm:hidden p-2 text-[#8B5CF6] hover:text-white transition-colors rounded"
+                  className="sm:hidden inline-flex items-center justify-center w-10 h-10 text-[#F2D98D] hover:text-[#FAF5EB] transition-colors rounded"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -156,7 +169,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   setSearchOpen(true);
                 }}
                 aria-label="Open search"
-                className="p-2 text-white/85 hover:text-white transition-colors rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5CF6]"
+                className="inline-flex items-center justify-center w-10 h-10 text-[#FAF5EB]/90 hover:text-[#F2D98D] transition-colors rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E5C158]"
               >
                 <Search className="w-5 h-5" />
               </button>
@@ -167,10 +180,10 @@ export const Navbar: React.FC<NavbarProps> = ({
           <button
             type="button"
             onClick={() => onToggleUiLang(uiLang === 'en' ? 'th' : 'en')}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[#B3B3B3] hover:text-white border border-white/15 hover:border-white/30 rounded transition-colors whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5CF6]"
+            className="inline-flex items-center justify-center gap-1.5 h-9 px-2.5 text-xs font-medium text-[#FAF5EB]/90 hover:text-[#FAF5EB] bg-[#12201B]/60 border border-[#E5C158]/25 hover:border-[#E5C158]/60 rounded transition-colors whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E5C158]"
             aria-label="Switch Language"
           >
-            <Globe className="w-3.5 h-3.5 text-[#8B5CF6]" />
+            <Globe className="w-3.5 h-3.5 text-[#E5C158]" />
             <span>{uiLang === 'en' ? 'EN' : 'TH'}</span>
           </button>
 
@@ -179,7 +192,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             href={prizeForDiceUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-[#1C1C1C] hover:bg-[#8B5CF6] border border-white/15 hover:border-[#8B5CF6] rounded transition-colors whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5CF6]"
+            className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#FAF5EB] bg-[#12201B] hover:bg-[#C81E3A] border border-[#E5C158]/25 hover:border-[#C81E3A] rounded transition-colors whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E5C158]"
           >
             <span>{copy.backToMainSite}</span>
             <ExternalLink className="w-3 h-3" />
@@ -188,21 +201,47 @@ export const Navbar: React.FC<NavbarProps> = ({
           {/* Mobile Menu Toggle */}
           <button
             type="button"
-            onClick={() => setMobileMenuOpen((v) => !v)}
+            onClick={() => {
+              setSearchOpen(false);
+              setMobileMenuOpen((v) => !v);
+            }}
             aria-label="Toggle Navigation Menu"
             aria-expanded={mobileMenuOpen}
-            className="lg:hidden p-2 text-white hover:text-[#8B5CF6] transition-colors rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5CF6]"
+            className="lg:hidden inline-flex items-center justify-center w-10 h-10 text-[#FAF5EB] hover:text-[#F2D98D] transition-colors rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E5C158]"
           >
             {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
         </div>
       </div>
 
-      {/* Dedicated Full-Width Mobile Search Bar (<sm) */}
+      {/* Delicate Twinkling Fairy-Light Strand */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-around px-3 sm:px-6 overflow-hidden translate-y-1/2"
+      >
+        {FAIRY_LIGHTS.map((light, idx) => (
+          <span
+            key={idx}
+            className={`animate-twinkle rounded-full ${
+              light.hideMobile ? 'hidden sm:block w-[3.5px] h-[3.5px]' : 'block w-[3px] h-[3px] sm:w-[3.5px] sm:h-[3.5px]'
+            }`}
+            style={
+              {
+                backgroundColor: light.color,
+                boxShadow: `0 0 8px 1px ${light.glow}`,
+                '--twinkle-delay': light.delay,
+                '--twinkle-duration': light.duration,
+              } as React.CSSProperties
+            }
+          />
+        ))}
+      </div>
+
+      {/* Dedicated Full-Width Mobile Search Bar (<sm) — 16px text avoids iOS Safari auto-zoom */}
       {(searchOpen || searchQuery) && (
-        <div className="sm:hidden bg-[#080808] border-t border-white/10 px-4 py-2.5">
-          <div className="flex items-center bg-[#141414] border border-white/25 focus-within:border-[#8B5CF6] rounded px-3 py-2 transition-colors">
-            <Search className="w-4 h-4 text-[#B3B3B3] shrink-0 mr-2" />
+        <div className="sm:hidden bg-[#070E0B] border-t border-[#E5C158]/20 px-4 py-3">
+          <div className="flex items-center bg-[#12201B] border border-[#E5C158]/30 focus-within:border-[#E5C158] rounded px-3 py-2.5 transition-colors">
+            <Search className="w-4 h-4 text-[#B9C4BD] shrink-0 mr-2.5" />
             <input
               type="search"
               autoFocus={searchOpen}
@@ -210,14 +249,14 @@ export const Navbar: React.FC<NavbarProps> = ({
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder={copy.searchPlaceholder}
               aria-label={copy.searchPlaceholder}
-              className="bg-transparent text-sm text-white placeholder-[#B3B3B3]/70 w-full focus:outline-none"
+              className="bg-transparent text-base text-[#FAF5EB] placeholder-[#B9C4BD]/70 w-full focus:outline-none"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => onSearchChange('')}
                 aria-label="Clear search"
-                className="text-[#B3B3B3] hover:text-white ml-2 p-0.5 shrink-0"
+                className="text-[#B9C4BD] hover:text-[#FAF5EB] ml-2 p-1 shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -228,7 +267,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
-        <div className="lg:hidden bg-[#080808] border-t border-white/10 px-4 py-4 space-y-2">
+        <div className="lg:hidden bg-[#070E0B]/98 backdrop-blur-xl border-t border-[#E5C158]/20 px-4 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-1.5 shadow-2xl">
           {navItems.map((item) => {
             const isActive = activeSection === item.id && !searchQuery;
             return (
@@ -236,13 +275,13 @@ export const Navbar: React.FC<NavbarProps> = ({
                 key={item.id}
                 type="button"
                 onClick={() => handleNavClick(item.id)}
-                className={`block w-full text-left px-3 py-2.5 rounded text-sm font-medium transition-colors ${
+                className={`flex items-center justify-between w-full text-left px-3.5 py-3 rounded text-sm font-medium transition-colors ${
                   isActive
-                    ? 'bg-[#8B5CF6]/20 text-white'
-                    : 'text-[#B3B3B3] hover:text-white hover:bg-white/5'
+                    ? 'bg-[#C81E3A]/20 text-[#FAF5EB] border-l-2 border-[#E5C158]'
+                    : 'text-[#B9C4BD] hover:text-[#FAF5EB] hover:bg-white/5'
                 }`}
               >
-                {item.label}
+                <span>{item.label}</span>
               </button>
             );
           })}
@@ -250,10 +289,10 @@ export const Navbar: React.FC<NavbarProps> = ({
             href={prizeForDiceUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center justify-between w-full px-3 py-2.5 rounded text-sm font-medium text-white bg-[#1C1C1C] border border-white/10 mt-2"
+            className="flex items-center justify-between w-full px-3.5 py-3 rounded text-sm font-medium text-[#FAF5EB] bg-[#12201B] border border-[#E5C158]/20 mt-2"
           >
             <span>{copy.backToMainSite}</span>
-            <ExternalLink className="w-4 h-4 text-[#B3B3B3]" />
+            <ExternalLink className="w-4 h-4 text-[#E5C158]" />
           </a>
         </div>
       )}
